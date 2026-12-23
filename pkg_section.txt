@@ -1,0 +1,671 @@
+    'flask': 'Flask',
+    'flask_session': 'Flask-Session',
+    'jinja2': 'Jinja2',
+    'markupsafe': 'MarkupSafe',
+    'pillow': 'Pillow',
+    'pil': 'Pillow',
+    'pyyaml': 'PyYAML',
+    'yaml': 'PyYAML',
+    'crypto': 'pycryptodome',
+    'cryptodome': 'pycryptodome',
+    'telebot': 'pyTelegramBotAPI',
+    'telegram': 'python-telegram-bot',
+    'cachelib': 'cachelib',
+    'werkzeug': 'Werkzeug',
+    'itsdangerous': 'itsdangerous',
+    'psutil': 'psutil',
+    'google': 'protobuf',
+    'protobuf': 'protobuf',
+}
+def _requirement_key(line):
+    """مفتاح موحد للمقارنة بين أسماء الحزم"""
+    if not line:
+        return None
+    line = str(line).strip()
+    if not line or line.startswith('#'):
+        return None
+    if line.startswith('-r ') or line.startswith('--requirement '):
+        return None
+    match = re.match(r'([A-Za-z0-9_.-]+)', line)
+    return match.group(1).lower() if match else None
+def _is_stdlib_module(module_name):
+    """التحقق مما إذا كان الاسم تابعًا للمكتبة القياسية"""
+    base = (module_name or '').split('.')[0].lower()
+    stdlib = getattr(sys, 'stdlib_module_names', set())
+    return base in stdlib or base in {
+        'os', 'sys', 'json', 'time', 'datetime', 'typing', 'pathlib',
+        'subprocess', 'threading', 'zipfile', 'shutil', 'tempfile',
+        'uuid', 'random', 'string', 're', 'ast', 'traceback', 'math',
+        'functools', 'itertools', 'collections', 'importlib', 'io'
+    }
+def _normalize_import_to_package(module_name):
+    """تحويل اسم الموديول إلى اسم حزمة pip إن لزم"""
+    module_name = module_name or ''
+    base = module_name.split('.')[0].lower()
+
+    # google.* غالباً يقصد protobuf، وحتى الخطأ البسيط 'No module named google'
+    # يجب أن يعود إلى protobuf لأن هذا هو اسم الحزمة الفعلي المطلوب.
+    if base == 'google':
+        return 'protobuf'
+
+    return PYTHON_IMPORT_TO_PACKAGE.get(base, PYTHON_IMPORT_TO_PACKAGE.get(base.replace('_', ''), module_name.split('.')[0]))
+def extract_python_requirements(source_text):
+    """استخراج حزم pip المحتملة من ملف بايثون"""
+    requirements = set()
+    if not source_text:
+        return requirements
+    try:
+        tree = ast.parse(source_text)
+    except Exception:
+        return requirements
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                module_name = alias.name or ''
+                pkg = _normalize_import_to_package(module_name)
+                if pkg and not _is_stdlib_module(module_name):
+                    requirements.add(str(pkg).strip())
+        elif isinstance(node, ast.ImportFrom):
+            if node.level and node.level > 0:
+                continue
+            module_name = node.module or ''
+            if not module_name:
+                continue
+            pkg = _normalize_import_to_package(module_name)
+            if pkg and not _is_stdlib_module(module_name):
+                requirements.add(str(pkg).strip())
+    return requirements
+def read_requirements_lines(req_path):
+    """قراءة أسطر requirements الحالية"""
+    if not os.path.exists(req_path):
+        return []
+    lines = []
+    try:
+        with open(req_path, 'r', encoding='utf-8', errors='ignore') as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith('#'):
+                    continue
+                lines.append(line)
+    except Exception:
+        pass
+    return lines
+def merge_requirements(existing_lines, discovered_packages):
+    """دمج المتطلبات الحالية مع المكتشفة من ملف التشغيل"""
+    merged = {}
+    for line in existing_lines:
+        key = _requirement_key(line)
+        if key and key not in merged:
+            merged[key] = line
+    for pkg in sorted({str(p).strip() for p in discovered_packages if str(p).strip()}, key=str.lower):
+        key = _requirement_key(pkg)
+        if key and key not in merged:
+            merged[key] = pkg
+    return list(merged.values())
+
+
+def _collect_project_python_files(server_dir):
+    """جمع ملفات Python الفعلية داخل المشروع مع تجاهل الكاش والبيئات والملفات المؤقتة."""
+    root = os.path.abspath(server_dir)
+    result = []
+    ignored_dirs = {'.git', '.hg', '.svn', '__pycache__', '.venv', 'venv', 'env', '.env',
+                    'node_modules', '.mypy_cache', '.pytest_cache', '.ruff_cache', '.pip-cache'}
+    try:
+        for current, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in ignored_dirs and not d.startswith('.')]
+            for name in files:
+                if not name.endswith('.py'):
+                    continue
+                full = os.path.abspath(os.path.join(current, name))
+                if full.startswith(root + os.sep):
+                    result.append(full)
+    except Exception:
+        return []
+    return sorted(set(result))
+
+def _collect_local_module_names(server_dir):
+    """جمع أسماء الموديولات المحلية حتى لا يتم اعتبارها حزم pip."""
+    root = os.path.abspath(server_dir)
+    modules = set()
+    try:
+        for current, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in {'__pycache__', '.git', '.venv', 'venv', 'env', 'node_modules'}]
+            rel = os.path.relpath(current, root)
+            package_parts = [] if rel == '.' else [x for x in rel.split(os.sep) if x and x != '.']
+            for name in files:
+                if name.endswith('.py'):
+                    modules.add(name[:-3].lower())
+            if '__init__.py' in files and package_parts:
+                modules.add(package_parts[-1].lower())
+            for d in dirs:
+                if os.path.isfile(os.path.join(current, d, '__init__.py')):
+                    modules.add(d.lower())
+    except Exception:
+        pass
+    return modules
+
+def _discover_project_requirements(server_dir, main_file=None):
+    """اكتشاف حزم المشروع من جميع ملفات Python داخل الخادم"""
+    source_files = _collect_project_python_files(server_dir)
+    startup_file = (main_file or 'main.py').strip() or 'main.py'
+    startup_path = os.path.join(server_dir, startup_file)
+    if os.path.exists(startup_path) and startup_path not in source_files and startup_path.endswith('.py'):
+        source_files.insert(0, startup_path)
+
+    local_modules = _collect_local_module_names(server_dir)
+    discovered = []
+    seen = set()
+
+    for source_path in source_files:
+        try:
+            with open(source_path, 'r', encoding='utf-8', errors='ignore') as f:
+                source_text = f.read()
+        except Exception:
+            continue
+
+        try:
+            packages = extract_python_requirements(source_text)
+        except Exception:
+            packages = set()
+
+        for pkg in packages:
+            pkg_text = str(pkg).strip()
+            if not pkg_text:
+                continue
+            pkg_key = _requirement_key(pkg_text)
+            if not pkg_key:
+                continue
+            if pkg_key.lower() in local_modules:
+                continue
+            if pkg_key.lower() in {'pip', 'setuptools', 'wheel'}:
+                continue
+            if pkg_key not in seen:
+                seen.add(pkg_key)
+                discovered.append(pkg_text)
+
+    return discovered
+
+
+def _extract_missing_modules_from_output(output_text):
+    """استخراج أسماء الموديولات المفقودة من مخرجات pip أو Traceback"""
+    output_text = output_text or ''
+    found = []
+    patterns = [
+        r'No module named [\'"]([^\'"]+)[\'"]',
+        r'ModuleNotFoundError: No module named [\'"]([^\'"]+)[\'"]',
+    ]
+    for pattern in patterns:
+        for match in re.finditer(pattern, output_text, flags=re.IGNORECASE):
+            name = (match.group(1) or '').strip()
+            if name and name not in found:
+                found.append(name)
+    return found
+
+def _extract_missing_modules_from_output(output_text):
+    """استخراج أسماء الموديولات المفقودة من مخرجات pip أو Traceback"""
+    output_text = output_text or ''
+    found = []
+    patterns = [
+        r'No module named [\'\"]([^\'\"]+)[\'\"]',
+        r'ModuleNotFoundError: No module named [\'\"]([^\'\"]+)[\'\"]',
+    ]
+    for pattern in patterns:
+        for match in re.finditer(pattern, output_text, flags=re.IGNORECASE):
+            name = (match.group(1) or '').strip()
+            if name and name not in found:
+                found.append(name)
+    return found
+
+
+def _install_packages_for_server(server_dir, main_file='main.py', requirements_file='requirements.txt', log=None, ts=None, python_exe=None, reason_text=''):
+    """اكتشاف الحزم من ملفات المشروع ثم تثبيتها تلقائيًا"""
+    python_exe = python_exe or sys.executable
+    req_name = (requirements_file or 'requirements.txt').strip() or 'requirements.txt'
+    main_file = (main_file or 'main.py').strip() or 'main.py'
+    req_path = os.path.join(server_dir, req_name)
+
+    discovered = _discover_project_requirements(server_dir, main_file)
+    existing = read_requirements_lines(req_path)
+    merged = merge_requirements(existing, discovered)
+
+    # استكشاف الأخطاء من Traceback أو pip output وإضافتها أيضاً.
+    missing_modules = _extract_missing_modules_from_output(reason_text)
+    if missing_modules:
+        for module_name in missing_modules:
+            pkg = _normalize_import_to_package(module_name)
+            if pkg and pkg not in merged:
+                merged.insert(0, pkg)
+
+    # protobuf مهم جدًا لمراجع google.protobuf حتى لو ظهر الخطأ بصيغة google فقط.
+    try:
+        with open(os.path.join(server_dir, main_file), 'r', encoding='utf-8', errors='ignore') as f:
+            main_text = f.read().lower()
+        if 'google.protobuf' in main_text and not any(_requirement_key(x) == 'protobuf' for x in merged):
+            merged.insert(0, 'protobuf')
+    except Exception:
+        pass
+
+    if merged:
+        try:
+            os.makedirs(os.path.dirname(req_path), exist_ok=True)
+            with open(req_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(merged) + '\n')
+        except Exception:
+            pass
+        return _pip_install_targets(merged, server_dir=server_dir, python_exe=python_exe, log=log, ts=ts)
+
+    return [], []
+
+
+
+def _requirements_packages_satisfied_from_targets(targets):
+    if importlib_metadata is None:
+        return False
+    for target in targets or []:
+        target = str(target).strip()
+        if not target or '://' in target:
+            return False
+        match = re.match(r'^([A-Za-z0-9_.-]+)', target)
+        if not match:
+            return False
+        package_name = match.group(1)
+        try:
+            importlib_metadata.version(package_name)
+        except Exception:
+            return False
+    return True
+
+
+def _pip_install_targets(targets, server_dir=None, python_exe=None, log=None, ts=None):
+    """تثبيت حزمة/حزم pip واحدة تلو الأخرى مع الاستمرار عند الخطأ"""
+    python_exe = python_exe or sys.executable
+    installed = []
+    failed = []
+    seen = set()
+    creation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) if sys.platform == 'win32' else 0
+
+    for target in targets or []:
+        target = str(target).strip()
+        if not target:
+            continue
+        key = _requirement_key(target) or target.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+
+        # لا تشغّل pip على حزمة مثبتة بالفعل.
+        try:
+            if _requirements_packages_satisfied_from_targets([target]):
+                installed.append(target)
+                continue
+        except Exception:
+            pass
+
+        cmd = [python_exe, '-m', 'pip', 'install', target,
+               '--disable-pip-version-check', '--prefer-binary']
+        env = os.environ.copy()
+        env['PIP_CACHE_DIR'] = os.path.abspath(PIP_CACHE_DIR)
+        env['PIP_NO_INPUT'] = '1'
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+                universal_newlines=True,
+                cwd=server_dir,
+                creationflags=creation_flags,
+                env=env,
+            )
+            for line in iter(proc.stdout.readline, ''):
+                if line and log and line.strip():
+                    prefix = f"[{ts()}] " if ts else ''
+                    try:
+                        log(f"{prefix}{line.rstrip()}" )
+                    except Exception:
+                        pass
+            proc.wait()
+            if proc.returncode == 0:
+                installed.append(target)
+            else:
+                failed.append(target)
+                if log:
+                    prefix = f"[{ts()}] " if ts else ''
+                    try:
+                        log(f"{prefix}فشل تثبيت {target}")
+                    except Exception:
+                        pass
+        except Exception:
+            failed.append(target)
+    return installed, failed
+
+
+def _requirements_state_path(server_dir, req_path):
+    """ملف حالة التثبيت الخاص بالمشروع."""
+    return os.path.join(server_dir, '.pip_install_state.json')
+
+
+def _requirements_fingerprint(req_path):
+    """بصمة محتوى requirements لمنع إعادة التثبيت بدون أي تغيير."""
+    try:
+        with open(req_path, 'rb') as f:
+            content = f.read()
+    except Exception:
+        return ''
+    return hashlib.sha256(content).hexdigest()
+
+
+def _load_install_state(server_dir):
+    path = _requirements_state_path(server_dir, '')
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_install_state(server_dir, state):
+    path = _requirements_state_path(server_dir, '')
+    try:
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(state, f, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def _requirements_packages_satisfied(req_path):
+    """تحقق سريع من الحزم المثبتة فعليًا. القيود المعقدة تُعاد معالجتها بواسطة pip."""
+    if importlib_metadata is None:
+        return False
+    for line in read_requirements_lines(req_path):
+        item = line.strip()
+        if not item or item.startswith(('#', '-r ', '--requirement ')):
+            continue
+        # روابط git/URL/path لا يمكن التحقق منها بأمان من اسم التوزيعة فقط.
+        if '://' in item or item.startswith(('.', '/')):
+            return False
+        # استخراج اسم الحزمة فقط من == >= <= ~= != > <
+        match = re.match(r'^\s*([A-Za-z0-9_.-]+)', item)
+        if not match:
+            return False
+        package_name = match.group(1)
+        # تحويل اسم التوزيعة للصيغة القياسية التي تستخدمها importlib.metadata.
+        normalized = re.sub(r'[-_.]+', '-', package_name).lower()
+        try:
+            found = {
+                re.sub(r'[-_.]+', '-', d).lower()
+                for d in importlib_metadata.packages_distributions().get(
+                    package_name.replace('-', '_'), []
+                )
+            }
+            if normalized not in found:
+                # المسار الأبسط: محاولة version بالاسم مباشرة.
+                importlib_metadata.version(package_name)
+        except Exception:
+            return False
+    return True
+
+
+def _get_server_install_lock(server_id):
+    with PIP_INSTALL_LOCKS_GUARD:
+        lock = PIP_INSTALL_LOCKS.get(server_id)
+        if lock is None:
+            lock = threading.Lock()
+            PIP_INSTALL_LOCKS[server_id] = lock
+        return lock
+
+
+def install_requirements_with_fallback(req_path, server_dir, main_file=None, log=None, ts=None, python_exe=None):
+    """تثبيت المتطلبات مرة واحدة فقط عند الحاجة، مع كاش دائم ومنع التثبيت المتوازي."""
+    python_exe = python_exe or sys.executable
+    creation_flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) if sys.platform == 'win32' else 0
+    req_path = os.path.abspath(req_path)
+    startup_file = (main_file or 'main.py').strip() or 'main.py'
+    startup_path = os.path.join(server_dir, startup_file)
+
+    discovered = _discover_project_requirements(server_dir, startup_file)
+    existing = read_requirements_lines(req_path)
+    merged = merge_requirements(existing, discovered)
+
+    try:
+        startup_text = ''
+        if os.path.exists(startup_path):
+            with open(startup_path, 'r', encoding='utf-8', errors='ignore') as f:
+                startup_text = f.read().lower()
+        if ('google.protobuf' in startup_text or 'from google.protobuf' in startup_text or 'import google.protobuf' in startup_text) and not any((_requirement_key(x) == 'protobuf') for x in merged):
+            merged.append('protobuf')
+    except Exception:
+        pass
+
+    if merged:
+        os.makedirs(os.path.dirname(req_path), exist_ok=True)
+        try:
+            with open(req_path, 'w', encoding='utf-8') as f:
+                f.write("\n".join(merged) + "\n")
+        except Exception:
+            pass
+
+    if not os.path.exists(req_path):
+        return {'ok': False, 'mode': 'empty', 'installed': [], 'failed': [], 'output': '', 'requirements_path': req_path}
+
+    fingerprint = _requirements_fingerprint(req_path)
+    state = _load_install_state(server_dir)
+
+    # نفس requirements + تثبيت ناجح سابقًا = لا pip ولا تنزيل ولا فصل.
+    if fingerprint and state.get('fingerprint') == fingerprint and state.get('installed') is True:
+        return {
+            'ok': True,
+            'mode': 'cached',
+            'installed': [],
+            'failed': [],
+            'output': 'المتطلبات مثبتة مسبقًا، تم تجاوز pip.',
+            'requirements_path': req_path,
+        }
+
+    # حتى بعد إعادة تشغيل تطبيق الاستضافة، تحقّق فقط بسرعة قبل استدعاء pip.
+    if fingerprint and _requirements_packages_satisfied(req_path):
+        _save_install_state(server_dir, {
+            'fingerprint': fingerprint,
+            'installed': True,
+            'updated_at': str(datetime.now()),
+        })
+        return {
+            'ok': True,
+            'mode': 'already-installed',
+            'installed': [],
+            'failed': [],
+            'output': 'جميع الحزم مثبتة مسبقًا.',
+            'requirements_path': req_path,
+        }
+
+    lock = _get_server_install_lock(os.path.basename(server_dir))
+    with lock:
+        # إعادة الفحص بعد انتظار أي تثبيت جارٍ من مسار آخر.
+        state = _load_install_state(server_dir)
+        fingerprint = _requirements_fingerprint(req_path)
+        if fingerprint and state.get('fingerprint') == fingerprint and state.get('installed') is True:
+            return {
+                'ok': True, 'mode': 'cached', 'installed': [], 'failed': [],
+                'output': 'المتطلبات مثبتة مسبقًا، تم تجاوز pip.',
+                'requirements_path': req_path,
+            }
+
+        env = os.environ.copy()
+        env['PIP_CACHE_DIR'] = os.path.abspath(PIP_CACHE_DIR)
+        env['PIP_NO_INPUT'] = '1'
+
+        cmd = [python_exe, '-m', 'pip', 'install', '-r', req_path,
+               '--disable-pip-version-check', '--prefer-binary']
+        output_lines = []
+        try:
+            proc = subprocess.Popen(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, bufsize=1, universal_newlines=True,
+                cwd=server_dir, creationflags=creation_flags, env=env
+            )
+            for line in iter(proc.stdout.readline, ''):
+                if line:
+                    line = line.rstrip('\n\r')
+                    output_lines.append(line)
+                    if log and line.strip():
+                        prefix = f"[{ts()}] " if ts else ''
+                        try:
+                            log(f"{prefix}{line}")
+                        except Exception:
+                            pass
+            proc.wait()
+            if proc.returncode == 0:
+                _save_install_state(server_dir, {
+                    'fingerprint': _requirements_fingerprint(req_path),
+                    'installed': True,
+                    'updated_at': str(datetime.now()),
+                })
+                return {
+                    'ok': True, 'mode': 'requirements', 'installed': merged,
+                    'failed': [], 'output': '\n'.join(output_lines),
+                    'requirements_path': req_path
+                }
+            output_text = '\n'.join(output_lines)
+        except Exception as e:
+            output_text = str(e)
+            if log:
+                prefix = f"[{ts()}] " if ts else ''
+                log(f"{prefix}خطأ في pip: {e}")
+
+        fallback_targets = []
+        seen = set()
+        for item in merged:
+            key = _requirement_key(item) or item.lower()
+            if key not in seen:
+                seen.add(key)
+                fallback_targets.append(item)
+        for module_name in _extract_missing_modules_from_output(output_text):
+            pkg = _normalize_import_to_package(module_name)
+            if pkg:
+                key = _requirement_key(pkg) or str(pkg).lower()
+                if key not in seen:
+                    seen.add(key)
+                    fallback_targets.insert(0, pkg)
+
+        installed, failed = _pip_install_targets(
+            fallback_targets, server_dir=server_dir, python_exe=python_exe,
+            log=log, ts=ts
+        )
+        if installed and not failed:
+            _save_install_state(server_dir, {
+                'fingerprint': _requirements_fingerprint(req_path),
+                'installed': True,
+                'updated_at': str(datetime.now()),
+            })
+        return {
+            'ok': len(installed) > 0 and not failed,
+            'mode': 'fallback',
+            'installed': installed,
+            'failed': failed,
+            'output': output_text,
+            'requirements_path': req_path
+        }
+
+
+
+def sync_startup_requirements(server_id, main_file=None, requirements_file='requirements.txt', auto_install=True):
+    """فحص ملفات Python داخل المشروع وتحديث requirements.txt تلقائيًا"""
+    server_dir = get_server_dir(server_id)
+    server, _ = get_server_by_id(server_id)
+    if not server:
+        return {
+            'ok': False,
+            'message': 'الخادم غير موجود',
+            'added': [],
+            'requirements_path': os.path.join(server_dir, requirements_file or 'requirements.txt')
+        }
+
+    startup_file = (main_file or server.get('main_file') or 'main.py').strip()
+    req_name = (requirements_file or server.get('requirements_file') or 'requirements.txt').strip() or 'requirements.txt'
+    startup_path = os.path.join(server_dir, startup_file)
+    req_path = os.path.join(server_dir, req_name)
+
+    source_files = _collect_project_python_files(server_dir)
+    if os.path.exists(startup_path) and startup_path not in source_files and startup_path.endswith('.py'):
+        source_files.insert(0, startup_path)
+
+    if not source_files:
+        return {
+            'ok': False,
+            'message': 'لم يتم العثور على ملفات Python',
+            'added': [],
+            'requirements_path': req_path
+        }
+
+    local_modules = _collect_local_module_names(server_dir)
+    discovered = set()
+
+    for source_path in source_files:
+        try:
+            with open(source_path, 'r', encoding='utf-8', errors='ignore') as f:
+                source_text = f.read()
+        except Exception:
+            continue
+
+        try:
+            packages = extract_python_requirements(source_text)
+        except Exception:
+            packages = set()
+
+        for pkg in packages:
+            pkg_text = str(pkg).strip()
+            if not pkg_text:
+                continue
+            pkg_key = _requirement_key(pkg_text)
+            if not pkg_key:
+                continue
+            if pkg_key.lower() in local_modules:
+                continue
+            if pkg_key.lower() in {'pip', 'setuptools', 'wheel'}:
+                continue
+            discovered.add(pkg_text)
+
+    existing = read_requirements_lines(req_path)
+    merged = merge_requirements(existing, discovered)
+    existing_keys = {_requirement_key(line) for line in existing if _requirement_key(line)}
+    added = [item for item in merged if _requirement_key(item) not in existing_keys]
+
+    if merged:
+        os.makedirs(os.path.dirname(req_path), exist_ok=True)
+        with open(req_path, 'w', encoding='utf-8') as f:
+            f.write("\n".join(merged) + "\n")
+
+    if auto_install and merged:
+        try:
+            install_requirements_with_fallback(
+                req_path,
+                server_dir,
+                main_file=startup_file,
+                python_exe=sys.executable,
+            )
+        except Exception:
+            pass
+
+    return {
+        'ok': True,
+        'message': 'تمت مزامنة المتطلبات',
+        'added': added,
+        'requirements_path': req_path,
+        'startup_path': startup_path
+    }
+
+def list_all_server_ids():
+    """جمع كل معرفات الخوادم الفعّالة"""
+    users = load_users()
+    seen = []
+    for uname, data in users.items():
+        if uname == 'admin':
+            continue
+        servers = data.get('servers', [])
+        if not isinstance(servers, list):
+            continue
+        for s in servers:
+            if isinstance(s, dict):
+                sid = s.get('server_id')

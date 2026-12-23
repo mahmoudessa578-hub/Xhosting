@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VPS Control — {{ server_id }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html,body{background:#060912;color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .wrap{max-width:1180px}
+    .card{background:linear-gradient(180deg,rgba(18,25,40,.96),rgba(8,13,24,.98));border:1px solid rgba(148,163,184,.12);border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.28)}
+    .stat{background:#080e1a;border:1px solid rgba(148,163,184,.10);border-radius:15px;padding:13px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    .small{font-size:.76rem}
+    .btn{transition:.18s transform,.18s opacity}.btn:hover{opacity:.96}.btn:active{transform:scale(.985)}
+    .provider{background:#0a1220;border:1px solid rgba(148,163,184,.12)}
+    .provider.on{background:rgba(79,70,229,.17);border-color:rgba(129,140,248,.65)}
+    .dot{display:inline-block;width:8px;height:8px;border-radius:999px}
+    .badge{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(148,163,184,.14);border-radius:999px;padding:6px 10px;font-size:.72rem;color:#a5b4fc;background:#0a1220}
+    .input{background:#070d18;border:1px solid rgba(148,163,184,.15);border-radius:13px;outline:none}.input:focus{border-color:rgba(129,140,248,.75);box-shadow:0 0 0 3px rgba(99,102,241,.08)}
+    .terminal{background:#03060b;border:1px solid rgba(148,163,184,.10);border-radius:15px;min-height:190px;max-height:390px;overflow:auto;padding:13px;white-space:pre-wrap;direction:ltr;text-align:left;font:12px/1.55 ui-monospace,monospace;color:#c1cadb}
+  </style>
+<style>
+
+/* ===== REX UI MOTION PACK ===== */
+:root{--rex-c1:#7c3aed;--rex-c2:#06b6d4;--rex-c3:#22c55e;--rex-glow:rgba(124,58,237,.34)}
+html{scroll-behavior:smooth}
+body{overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;inset:auto;z-index:-1;pointer-events:none;border-radius:999px;filter:blur(60px);opacity:.14;animation:rexOrb 14s ease-in-out infinite alternate}
+body::before{width:180px;height:180px;top:8%;left:-50px;background:#7c3aed}
+body::after{width:220px;height:220px;right:-80px;bottom:6%;background:#06b6d4;animation-delay:-6s}
+@keyframes rexOrb{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(24px,-18px,0) scale(1.08)}100%{transform:translate3d(-12px,22px,0) scale(.96)}}
+
+/* Buttons / links */
+button,.btn,a.btn,a.btn-dark,a.btn-blue,a[class*="btn-"],[role="button"],input[type="submit"],input[type="button"]{position:relative;overflow:hidden;isolation:isolate;transition:transform .18s ease,box-shadow .25s ease,filter .25s ease}
+button:hover,.btn:hover,a.btn:hover,a.btn-dark:hover,a.btn-blue:hover,a[class*="btn-"]:hover,[role="button"]:hover,input[type="submit"]:hover,input[type="button"]:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 9px 26px rgba(0,0,0,.22),0 0 22px rgba(124,58,237,.10)}
+button:active,.btn:active,a.btn:active,a.btn-dark:active,a.btn-blue:active,a[class*="btn-"]:active,[role="button"]:active,input[type="submit"]:active,input[type="button"]:active{transform:translateY(0) scale(.98)}
+button::before,.btn::before,a.btn::before,a.btn-dark::before,a.btn-blue::before,a[class*="btn-"]::before,[role="button"]::before,input[type="submit"]::before,input[type="button"]::before{content:"";position:absolute;top:-45%;left:-35%;width:34%;height:190%;background:linear-gradient(110deg,transparent,rgba(255,255,255,.20),transparent);transform:skewX(-20deg) translateX(-160%);transition:transform .65s ease;pointer-events:none;z-index:-1}
+button:hover::before,.btn:hover::before,a.btn-dark:hover::before,a.btn-blue:hover::before,a[class*="btn-"]:hover::before,[role="button"]:hover::before,input[type="submit"]:hover::before,input[type="button"]:hover::before{transform:skewX(-20deg) translateX(500%)}
+.rex-ripple{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55) 0,rgba(255,255,255,.18) 42%,transparent 70%);transform:translate(-50%,-50%) scale(0);animation:rexRipple .62s ease-out forwards;pointer-events:none;z-index:5}
+@keyframes rexRipple{to{transform:translate(-50%,-50%) scale(9);opacity:0}}
+
+/* Cards and panels */
+.card,.project,.pricing-card,.stat,.provider,.msg,.topbar,.limit{animation:rexIn .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+.card:hover,.project:hover,.pricing-card:hover,.stat:hover,.provider:hover,.topbar:hover,.limit:hover{transform:translateY(-3px);box-shadow:0 16px 45px rgba(0,0,0,.22),0 0 28px rgba(6,182,212,.07)}
+@keyframes rexIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.rex-reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}.rex-reveal.is-visible{opacity:1;transform:none}
+
+/* animated borders / badges */
+.badge{animation:rexBadge 2.4s ease-in-out infinite}
+@keyframes rexBadge{0%,100%{box-shadow:0 0 0 rgba(124,58,237,0)}50%{box-shadow:0 0 18px rgba(124,58,237,.20)}}
+.logo{animation:rexLogo 4s ease-in-out infinite;position:relative}
+@keyframes rexLogo{0%,100%{filter:drop-shadow(0 0 5px rgba(124,58,237,.25))}50%{filter:drop-shadow(0 0 15px rgba(6,182,212,.45))}}
+
+/* Focus glow */
+button:focus-visible,.btn:focus-visible,a.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(6,182,212,.22),0 0 28px rgba(124,58,237,.22)}
+
+/* subtle loading shimmer for common status areas */
+.rex-shimmer{background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.06) 40%,transparent 60%);background-size:220% 100%;animation:rexShimmer 2.8s linear infinite}
+@keyframes rexShimmer{to{background-position:-220% 0}}
+
+/* Toast */
+.rex-toast-stack{position:fixed;right:16px;bottom:16px;z-index:99999;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 32px))}
+.rex-toast{position:relative;overflow:hidden;padding:12px 15px;border:1px solid rgba(255,255,255,.10);border-radius:16px;background:rgba(15,18,31,.88);backdrop-filter:blur(14px);color:#fff;box-shadow:0 18px 45px rgba(0,0,0,.32);animation:rexToastIn .45s cubic-bezier(.2,.8,.2,1)}
+.rex-toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#7c3aed,#06b6d4,#22c55e,#7c3aed);background-size:300% 100%;animation:rexGradient 2.2s linear infinite}
+@keyframes rexToastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes rexToastOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes rexGradient{to{background-position:300% 0}}
+
+/* Page transition marker */
+.rex-page-flash{position:fixed;inset:0;z-index:100000;pointer-events:none;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(124,58,237,.22),rgba(6,182,212,.08) 22%,transparent 52%);opacity:0;animation:rexFlash .55s ease-out}
+@keyframes rexFlash{0%{opacity:0}28%{opacity:1}100%{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}body::before,body::after,.card,.project,.pricing-card,.stat,.provider,.msg,.topbar,.limit,.badge,.logo,.rex-reveal,.rex-toast,button,.btn,a.btn,a.btn-dark,a.btn-blue,a[class*="btn-"],[role="button"],input[type="submit"],input[type="button"]{animation:none!important;transition:none!important}.rex-ripple,.rex-page-flash{display:none!important}}
+
+</style>
+</head>
+<body class="min-h-screen">
+<div class="wrap mx-auto p-4 md:p-7">
+  <header class="card p-5 md:p-6 mb-5">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="text-xs text-indigo-300 font-bold tracking-widest">ᴿᴱˣ HOSTING</div>
+        <h1 class="text-2xl md:text-3xl font-black mt-1">VPS TUNNEL CONTROL</h1>
+        <p class="text-sm text-gray-400 mt-2">روابط عامة تلقائية لكل مشروع — Cloudflare العشوائي + Bore.</p>
+      </div>
+      <div class="flex gap-2 items-center">
+        <a href="{{ home_url }}" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl btn">← المشروع</a>
+        <span id="globalBadge" class="badge">OFFLINE</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="card p-5 mb-5">
+    <div class="flex flex-col lg:flex-row gap-5 lg:items-end">
+      <div class="flex-1">
+        <div class="text-xs text-cyan-300 font-bold mb-2">PROJECT PORT</div>
+        <h2 class="text-xl font-black">المنفذ الذي تريد نشره</h2>
+        <p class="text-sm text-gray-500 mt-1">اتركه فارغًا ليحاول النظام اكتشاف منفذ المشروع تلقائيًا.</p>
+        <div class="flex gap-2 mt-4">
+          <input id="portInput" class="input p-3 flex-1" type="number" min="1" max="65535" placeholder="مثال 5000">
+          <button onclick="loadPorts()" class="bg-slate-700 hover:bg-slate-600 px-4 rounded-xl btn">فحص</button>
+        </div>
+        <div id="portsHint" class="small text-gray-500 mt-2">جاري فحص المنافذ…</div>
+      </div>
+      <div class="lg:w-72">
+        <div class="text-xs text-violet-300 font-bold mb-2">PROVIDER</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="chooseCf" onclick="selectProvider('cloudflare')" class="provider on py-3 rounded-xl btn">☁ Cloudflare</button>
+          <button id="chooseBore" onclick="selectProvider('bore')" class="provider py-3 rounded-xl btn">◉ Bore</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-5">
+      <button onclick="startProvider('cloudflare')" class="bg-indigo-700 hover:bg-indigo-600 py-3 rounded-xl btn">▶ تشغيل Cloudflare</button>
+      <button onclick="startProvider('bore')" class="bg-emerald-700 hover:bg-emerald-600 py-3 rounded-xl btn">▶ تشغيل Bore</button>
+      <button onclick="restartBoth()" class="bg-yellow-700 hover:bg-yellow-600 py-3 rounded-xl btn">↻ إعادة النشطة</button>
+      <button onclick="stopAll()" class="bg-red-700 hover:bg-red-600 py-3 rounded-xl btn">■ إيقاف الكل</button>
+    </div>
+  </section>
+
+  <div class="grid lg:grid-cols-2 gap-4">
+    <section class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div><div class="font-black text-indigo-300 text-lg">☁ Cloudflare Quick Tunnel</div><div class="small text-gray-500">رابط HTTPS عشوائي بدون Token أو نطاق مخصص.</div></div>
+        <span class="badge"><span id="cfDot" class="dot bg-red-500"></span><span id="cfState">STOPPED</span></span>
+      </div>
+      <div class="stat mb-3">
+        <div class="small text-gray-500">PUBLIC URL</div>
+        <div id="cfUrl" class="mono text-cyan-300 break-all mt-1">—</div>
+        <div class="flex gap-2 mt-3">
+          <button id="cfOpen" onclick="openLink('cfUrl')" class="hidden bg-cyan-700 hover:bg-cyan-600 px-3 py-2 rounded-lg btn">فتح الرابط</button>
+          <button id="cfCopy" onclick="copyValue('cfUrl')" class="hidden bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg btn">نسخ</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="stat"><div class="small text-gray-500">MODE</div><div id="cfMode" class="text-sm text-emerald-300 mt-1">QUICK</div></div>
+        <div class="stat"><div class="small text-gray-500">PORT</div><div id="cfPort" class="mono text-sm text-violet-300 mt-1">—</div></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-3"><button onclick="restartProvider('cloudflare')" class="bg-yellow-700 hover:bg-yellow-600 py-3 rounded-xl btn">↻ إعادة</button><button onclick="stopProvider('cloudflare')" class="bg-slate-700 hover:bg-slate-600 py-3 rounded-xl btn">■ إيقاف</button></div>
+    </section>
+
+    <section class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div><div class="font-black text-emerald-300 text-lg">◉ Bore</div><div class="small text-gray-500">Public TCP endpoint — منفذ عام عشوائي.</div></div>
+        <span class="badge"><span id="boreDot" class="dot bg-red-500"></span><span id="boreState">STOPPED</span></span>
+      </div>
+      <div class="stat mb-3">
+        <div class="small text-gray-500">PUBLIC ADDRESS — TCP</div>
+        <div id="boreAddress" class="mono text-fuchsia-300 break-all mt-1">—</div>
+        <div class="small text-gray-500 mt-2">هذا هو العنوان العام الحقيقي الذي يعطيه خادم Bore. لا تحوّله إلى HTTP عند فتحه.</div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button id="boreCopy" onclick="copyValue('boreAddress')" class="hidden bg-fuchsia-700 hover:bg-fuchsia-600 px-3 py-2 rounded-lg btn">نسخ HOST:PORT</button>
+          <button id="boreTcpCopy" onclick="copyValue('boreTcp')" class="hidden bg-indigo-700 hover:bg-indigo-600 px-3 py-2 rounded-lg btn">نسخ TCP URL</button>
+        </div>
+      </div>
+      <div class="grid md:grid-cols-2 gap-3 mb-3">
+        <div class="stat">
+          <div class="small text-gray-500">TCP URL</div>
+          <div id="boreTcp" class="mono text-cyan-300 break-all mt-1">—</div>
+          <div class="small text-gray-500 mt-2">صيغة مناسبة لتطبيقات TCP: tcp://host:port</div>
+        </div>
+        <div class="stat">
+          <div class="small text-gray-500">BORE RELAY</div>
+          <div id="boreRelay" class="mono text-amber-300 break-all mt-1">—</div>
+          <div class="small text-gray-500 mt-2">عنوان خادم Bore الذي تم إنشاء النفق من خلاله.</div>
+        </div>
+      </div>
+      <div class="stat mb-3">
+        <div class="small text-gray-500">IP:PORT (إن توفر)</div>
+        <div id="boreIpAddress" class="mono text-emerald-300 break-all mt-1">—</div>
+        <div class="small text-gray-500 mt-2">هذا مجرد تمثيل IP لنفس منفذ الـTCP؛ قد لا يعمل إذا كان خادم Bore يستخدم أكثر من عنوان أو توجيه خاص.</div>
+        <div class="flex gap-2 mt-3">
+          <button id="boreIpCopy" onclick="copyValue('boreIpAddress')" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg btn">نسخ IP:PORT</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="stat"><div class="small text-gray-500">LOCAL PORT</div><div id="boreLocal" class="mono text-sm text-emerald-300 mt-1">—</div></div>
+        <div class="stat"><div class="small text-gray-500">REMOTE PORT</div><div id="boreRemote" class="mono text-sm text-yellow-300 mt-1">—</div></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-3"><button onclick="restartProvider('bore')" class="bg-yellow-700 hover:bg-yellow-600 py-3 rounded-xl btn">↻ إعادة</button><button onclick="stopProvider('bore')" class="bg-slate-700 hover:bg-slate-600 py-3 rounded-xl btn">■ إيقاف</button></div>
+    </section>
+  </div>
+
+  <section class="card p-5 mt-4">
+    <div class="flex items-center justify-between mb-3">
+      <div><div class="font-black text-emerald-300">Tunnel LOG</div><div class="small text-gray-500">السجل المباشر للخدمة المحددة.</div></div>
+      <div class="flex gap-2"><button onclick="loadLog('cloudflare')" class="bg-indigo-700 px-3 py-2 rounded-lg btn">CF LOG</button><button onclick="loadLog('bore')" class="bg-emerald-700 px-3 py-2 rounded-lg btn">BORE LOG</button></div>
+    </div>
+    <div id="log" class="terminal">جاري التحميل...</div>
+  </section>
+</div>
+<div id="toast" class="fixed bottom-4 left-4 z-50"></div>
+<script>
+const serverId={{ server_id|tojson }};
+let lastState=null;
+let currentProvider='cloudflare';
+function toast(msg,good=true){const e=document.getElementById('toast');e.innerHTML='<div class="bg-slate-950 border '+(good?'border-emerald-600/50':'border-red-600/50')+' rounded-xl px-4 py-3 shadow-2xl text-sm">'+escapeHtml(msg)+'</div>';setTimeout(()=>e.innerHTML='',3500)}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function providerButton(p){document.getElementById('chooseCf').classList.toggle('on',p==='cloudflare');document.getElementById('chooseBore').classList.toggle('on',p==='bore')}
+function selectProvider(p,notify=true){currentProvider=['cloudflare','bore'].includes(p)?p:'cloudflare';providerButton(currentProvider);if(notify)toast(currentProvider==='bore'?'Bore محدد':'Cloudflare محدد')}
+function port(){const v=document.getElementById('portInput').value.trim();return v||null}
+async function api(url,opts={}){const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok||d.status==='error')throw Error(d.msg||d.message||'Request failed');return d}
+function setState(prefix,d){const on=!!d.running;document.getElementById(prefix+'State').textContent=on?'RUNNING':'STOPPED';document.getElementById(prefix+'Dot').className='dot '+(on?'bg-emerald-400':'bg-red-500')}
+function setCopyVisibility(id,show){document.getElementById(id).classList.toggle('hidden',!show)}
+function renderState(d){
+  lastState=d;
+  const cf=d.cloudflare||{}, br=d.bore||{};
+  setState('cf',cf); setState('bore',br);
+  document.getElementById('cfUrl').textContent=cf.url||'—';
+  document.getElementById('cfMode').textContent=(cf.mode||'quick').toUpperCase();
+  document.getElementById('cfPort').textContent=cf.local_port||cf.port||'—';
+  setCopyVisibility('cfOpen',!!cf.url); setCopyVisibility('cfCopy',!!cf.url);
+  document.getElementById('boreAddress').textContent=br.public_address||'—';
+  document.getElementById('boreTcp').textContent=br.tcp_url||'—';
+  document.getElementById('boreRelay').textContent=(br.public_host||'—') + (br.remote_port ? ':'+br.remote_port : '');
+  document.getElementById('boreIpAddress').textContent=(br.public_ip && br.remote_port)?(br.public_ip+':'+br.remote_port):'—';
+  document.getElementById('boreLocal').textContent=br.local_port||'—';
+  document.getElementById('boreRemote').textContent=br.remote_port||'—';
+  setCopyVisibility('boreCopy',!!br.public_address); setCopyVisibility('boreTcpCopy',!!br.tcp_url); setCopyVisibility('boreIpCopy',!!(br.public_ip&&br.remote_port));
+  const gb=document.getElementById('globalBadge');gb.textContent=d.running_any?'ONLINE':'OFFLINE';gb.className='badge '+(d.running_any?'border-emerald-500/40 text-emerald-300':'');
+}
+function openLink(id){const value=document.getElementById(id).textContent.trim();if(value&&value!=='—')window.open(value,'_blank','noopener')}
+async function copyValue(id){const value=document.getElementById(id).textContent.trim();if(!value||value==='—')return;try{await navigator.clipboard.writeText(value);toast('تم النسخ')}catch(e){toast('تعذر النسخ تلقائيًا',false)}}
+async function startProvider(provider){
+  try{
+    const d=await api('/api/cloud/start/'+serverId,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({port:port(),provider})});
+    renderState(d);toast(d.msg||'تم التشغيل');await loadLog(provider);
+  }catch(e){toast(e.message,false)}
+}
+async function stopProvider(provider){try{const d=await api('/api/cloud/stop/'+serverId+'/'+provider,{method:'POST'});renderState(d);toast(d.msg||'تم الإيقاف');await loadLog(provider)}catch(e){toast(e.message,false)}}
+async function restartProvider(provider){try{const d=await api('/api/cloud/restart/'+serverId+'/'+provider,{method:'POST'});renderState(d);toast(d.msg||'تمت إعادة التشغيل');await loadLog(provider)}catch(e){toast(e.message,false)}}
+async function stopAll(){try{const d=await api('/api/cloud/stop/'+serverId,{method:'POST'});renderState(d);toast('تم إيقاف الكل')}catch(e){toast(e.message,false)}}
+async function restartBoth(){try{const cf=!!lastState?.cloudflare?.running,br=!!lastState?.bore?.running;if(cf)await restartProvider('cloudflare');if(br)await restartProvider('bore');if(!cf&&!br)await startProvider(currentProvider);await refreshStatus()}catch(e){toast(e.message,false)}}
+async function loadLog(provider){try{const d=await api('/api/cloud/logs/'+serverId+'?provider='+encodeURIComponent(provider));document.getElementById('log').textContent=d.log||'لا يوجد سجل'}catch(e){document.getElementById('log').textContent=''}}
+async function loadPorts(){try{const d=await api('/api/cloud/ports/'+serverId);document.getElementById('portsHint').textContent=d.ports?.length?'المنافذ المكتشفة: '+d.ports.join(', '):'لم يتم اكتشاف منفذ تلقائيًا — اكتب المنفذ يدويًا.'}catch(e){document.getElementById('portsHint').textContent='تعذر فحص المنافذ تلقائيًا.'}}
+async function refreshStatus(){try{const d=await api('/api/cloud/status/'+serverId);renderState(d)}catch(e){}}
+selectProvider('cloudflare',false);loadPorts();refreshStatus();loadLog('cloudflare');setInterval(refreshStatus,4000);
+</script>
+
+<script>
+(function(){
+  'use strict';
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function flash(x,y){
+    if(reduce) return;
+    const el=document.createElement('div'); el.className='rex-page-flash';
+    el.style.setProperty('--x',x+'px'); el.style.setProperty('--y',y+'px');
+    document.body.appendChild(el); setTimeout(()=>el.remove(),650);
+  }
+  function ripple(ev){
+    if(reduce) return;
+    const el=ev.currentTarget;
+    if(!el || !el.getBoundingClientRect) return;
+    const r=el.getBoundingClientRect();
+    const s=document.createElement('span'); s.className='rex-ripple';
+    s.style.left=((ev.clientX||r.left+r.width/2)-r.left)+'px';
+    s.style.top=((ev.clientY||r.top+r.height/2)-r.top)+'px';
+    el.appendChild(s); setTimeout(()=>s.remove(),700);
+    flash(ev.clientX||innerWidth/2,ev.clientY||innerHeight/2);
+  }
+  function toast(text,type){
+    let stack=document.querySelector('.rex-toast-stack');
+    if(!stack){stack=document.createElement('div');stack.className='rex-toast-stack';document.body.appendChild(stack)}
+    const t=document.createElement('div'); t.className='rex-toast';
+    t.textContent=text; if(type==='error') t.style.borderColor='rgba(248,113,113,.3)';
+    stack.appendChild(t); setTimeout(()=>{t.style.animation='rexToastOut .28s ease forwards';setTimeout(()=>t.remove(),300)},1700);
+  }
+  function bind(){
+    document.querySelectorAll('button,.btn,a.btn,a.btn-dark,a.btn-blue,a[class*="btn-"],[role="button"],input[type="submit"],input[type="button"]').forEach(el=>{
+      if(el.dataset.rexBound) return; el.dataset.rexBound='1'; el.addEventListener('click',ripple,{passive:true});
+    });
+    document.querySelectorAll('.card,.project,.pricing-card,.stat,.provider,.msg,.topbar,.limit').forEach((el,i)=>{
+      if(!el.dataset.rexReveal){el.dataset.rexReveal='1';el.classList.add('rex-reveal');el.style.transitionDelay=Math.min(i*35,280)+'ms'}
+    });
+    if('IntersectionObserver' in window){
+      const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target)}}),{threshold:.08});
+      document.querySelectorAll('.rex-reveal').forEach(e=>io.observe(e));
+    }else document.querySelectorAll('.rex-reveal').forEach(e=>e.classList.add('is-visible'));
+
+    document.querySelectorAll('form').forEach(f=>{
+      if(f.dataset.rexFormBound) return; f.dataset.rexFormBound='1';
+      f.addEventListener('submit',()=>{ const b=f.querySelector('button[type="submit"],input[type="submit"]'); if(b && !reduce){ b.dataset.oldText=b.innerHTML||b.value; if('value' in b) b.value='Processing…'; else b.innerHTML='Processing…'; setTimeout(()=>{if(document.body.contains(b)){if('value' in b && b.dataset.oldText) b.value=b.dataset.oldText; else if(b.dataset.oldText) b.innerHTML=b.dataset.oldText}},1800)}});
+    });
+  }
+  window.rexToast=toast;
+  window.addEventListener('load',bind);
+  document.addEventListener('DOMContentLoaded',bind);
+  setTimeout(bind,300);
+})();
+</script>
+
+</body>
+</html>

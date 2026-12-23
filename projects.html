@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ᴿᴱˣ تيم | Projects</title>
+  <style>
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:linear-gradient(180deg,#07090d 0%,#0b0f14 100%);
+      color:#e8eef6;
+      font-family:Arial,sans-serif;
+      overflow-x:hidden;
+    }
+    a{text-decoration:none;color:inherit}
+    .wrap{max-width:1180px;margin:0 auto;padding:16px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:14px 16px;border:1px solid #1f2a3a;border-radius:18px;
+      background:linear-gradient(180deg,#111827,#0b1117);
+      margin-bottom:16px;
+    }
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#7cff9b,#2f6bff)}
+    .title{font-size:18px;font-weight:700}
+    .sub{font-size:12px;color:#8da2b5;margin-top:2px}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      border:0;border-radius:12px;padding:12px 16px;
+      font-weight:700;cursor:pointer;color:#fff;
+      background:#2f6bff;
+    }
+    .btn.secondary{background:#334155}
+    .btn.green{background:#16a34a}
+    .btn.red{background:#dc2626}
+    .btn.gray{background:#475569}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    .card{
+      background:linear-gradient(180deg,#111827,#0a100c);
+      border:1px solid #243244;border-radius:18px;padding:16px;
+    }
+    .card h2{margin:0 0 12px;font-size:18px}
+    .muted{color:#9ca3af;font-size:13px}
+    .msg{
+      padding:12px 14px;border-radius:12px;margin-bottom:12px;border:1px solid #243244
+    }
+    .msg.ok{background:#0f1f17;color:#8ef0b4;border-color:#1f3b2c}
+    .msg.err{background:#201116;color:#ff9aa5;border-color:#4b1f28}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    label{display:block;font-size:12px;color:#9ca3af;margin:0 0 6px}
+    input,select{
+      width:100%;padding:12px 12px;border-radius:12px;
+      border:1px solid #334155;background:#0b0f14;color:#fff;
+      outline:none;font-size:14px
+    }
+    .projects{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .project{
+      border:1px solid #243244;border-radius:16px;padding:14px;background:#0b0f14;
+    }
+    .row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}
+    .badge{
+      display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;
+      font-size:12px;font-weight:700;border:1px solid #243244
+    }
+    .badge.run{background:#0f1f17;color:#7CFF9B;border-color:#1f3b2c}
+    .badge.stop{background:#181d27;color:#fbbf24;border-color:#314155}
+    .badge.exp{background:#201116;color:#ff9aa5;border-color:#4b1f28}
+    .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .links .btn{padding:10px 12px;font-size:13px}
+    .empty{
+      text-align:center;padding:28px 14px;border:1px dashed #314155;border-radius:16px;color:#94a3b8
+    }
+    .limit{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px
+    }
+    .small{
+      background:#0b0f14;border:1px solid #243244;border-radius:14px;padding:12px
+    }
+    .small b{display:block;font-size:14px;margin-top:6px}
+    @media (max-width: 900px){
+      .grid,.projects,.form-grid,.limit{grid-template-columns:1fr}
+      .topbar{flex-direction:column;align-items:flex-start}
+      .wrap{padding:12px}
+    }
+  </style>
+<style>
+
+/* ===== REX UI MOTION PACK ===== */
+:root{--rex-c1:#7c3aed;--rex-c2:#06b6d4;--rex-c3:#22c55e;--rex-glow:rgba(124,58,237,.34)}
+html{scroll-behavior:smooth}
+body{overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;inset:auto;z-index:-1;pointer-events:none;border-radius:999px;filter:blur(60px);opacity:.14;animation:rexOrb 14s ease-in-out infinite alternate}
+body::before{width:180px;height:180px;top:8%;left:-50px;background:#7c3aed}
+body::after{width:220px;height:220px;right:-80px;bottom:6%;background:#06b6d4;animation-delay:-6s}
+@keyframes rexOrb{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(24px,-18px,0) scale(1.08)}100%{transform:translate3d(-12px,22px,0) scale(.96)}}
+
+/* Buttons / links */
+button,.btn,a.btn,a.btn-dark,a.btn-blue,a[class*="btn-"],[role="button"],input[type="submit"],input[type="button"]{position:relative;overflow:hidden;isolation:isolate;transition:transform .18s ease,box-shadow .25s ease,filter .25s ease}
+button:hover,.btn:hover,a.btn:hover,a.btn-dark:hover,a.btn-blue:hover,a[class*="btn-"]:hover,[role="button"]:hover,input[type="submit"]:hover,input[type="button"]:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 9px 26px rgba(0,0,0,.22),0 0 22px rgba(124,58,237,.10)}
+button:active,.btn:active,a.btn:active,a.btn-dark:active,a.btn-blue:active,a[class*="btn-"]:active,[role="button"]:active,input[type="submit"]:active,input[type="button"]:active{transform:translateY(0) scale(.98)}
+button::before,.btn::before,a.btn::before,a.btn-dark::before,a.btn-blue::before,a[class*="btn-"]::before,[role="button"]::before,input[type="submit"]::before,input[type="button"]::before{content:"";position:absolute;top:-45%;left:-35%;width:34%;height:190%;background:linear-gradient(110deg,transparent,rgba(255,255,255,.20),transparent);transform:skewX(-20deg) translateX(-160%);transition:transform .65s ease;pointer-events:none;z-index:-1}
+button:hover::before,.btn:hover::before,a.btn-dark:hover::before,a.btn-blue:hover::before,a[class*="btn-"]:hover::before,[role="button"]:hover::before,input[type="submit"]:hover::before,input[type="button"]:hover::before{transform:skewX(-20deg) translateX(500%)}
+.rex-ripple{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55) 0,rgba(255,255,255,.18) 42%,transparent 70%);transform:translate(-50%,-50%) scale(0);animation:rexRipple .62s ease-out forwards;pointer-events:none;z-index:5}
+@keyframes rexRipple{to{transform:translate(-50%,-50%) scale(9);opacity:0}}
+
+/* Cards and panels */
+.card,.project,.pricing-card,.stat,.provider,.msg,.topbar,.limit{animation:rexIn .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+.card:hover,.project:hover,.pricing-card:hover,.stat:hover,.provider:hover,.topbar:hover,.limit:hover{transform:translateY(-3px);box-shadow:0 16px 45px rgba(0,0,0,.22),0 0 28px rgba(6,182,212,.07)}
+@keyframes rexIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.rex-reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}.rex-reveal.is-visible{opacity:1;transform:none}
+
+/* animated borders / badges */
+.badge{animation:rexBadge 2.4s ease-in-out infinite}
+@keyframes rexBadge{0%,100%{box-shadow:0 0 0 rgba(124,58,237,0)}50%{box-shadow:0 0 18px rgba(124,58,237,.20)}}
+.logo{animation:rexLogo 4s ease-in-out infinite;position:relative}
+@keyframes rexLogo{0%,100%{filter:drop-shadow(0 0 5px rgba(124,58,237,.25))}50%{filter:drop-shadow(0 0 15px rgba(6,182,212,.45))}}
+
+/* Focus glow */
+button:focus-visible,.btn:focus-visible,a.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(6,182,212,.22),0 0 28px rgba(124,58,237,.22)}
+
+/* subtle loading shimmer for common status areas */
+.rex-shimmer{background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.06) 40%,transparent 60%);background-size:220% 100%;animation:rexShimmer 2.8s linear infinite}
+@keyframes rexShimmer{to{background-position:-220% 0}}
+
+/* Toast */
+.rex-toast-stack{position:fixed;right:16px;bottom:16px;z-index:99999;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 32px))}
+.rex-toast{position:relative;overflow:hidden;padding:12px 15px;border:1px solid rgba(255,255,255,.10);border-radius:16px;background:rgba(15,18,31,.88);backdrop-filter:blur(14px);color:#fff;box-shadow:0 18px 45px rgba(0,0,0,.32);animation:rexToastIn .45s cubic-bezier(.2,.8,.2,1)}
+.rex-toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#7c3aed,#06b6d4,#22c55e,#7c3aed);background-size:300% 100%;animation:rexGradient 2.2s linear infinite}
+@keyframes rexToastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes rexToastOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes rexGradient{to{background-position:300% 0}}
+
+/* Page transition marker */
+.rex-page-flash{position:fixed;inset:0;z-index:100000;pointer-events:none;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(124,58,237,.22),rgba(6,182,212,.08) 22%,transparent 52%);opacity:0;animation:rexFlash .55s ease-out}
+@keyframes rexFlash{0%{opacity:0}28%{opacity:1}100%{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}body::before,body::after,.card,.project,.pricing-card,.stat,.provider,.msg,.topbar,.limit,.badge,.logo,.rex-reveal,.rex-toast,button,.btn,a.btn,a.btn-dark,a.btn-blue,a[class*="btn-"],[role="button"],input[type="submit"],input[type="button"]{animation:none!important;transition:none!important}.rex-ripple,.rex-page-flash{display:none!important}}
+
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div class="title">ᴿᴱˣ تيم | Projects</div>
+          <div class="sub">المشاريع الخاصة بالمستخدم: {{ username }} • الحد {{ used_projects }}/{{ project_limit }}{% if account_expiry %} • انتهاء الحساب: {{ account_expiry }}{% endif %}{% if account_days_left is not none %} • باقي {{ account_days_left }} يوم{% endif %}</div>
+        </div>
+      </div>
+      <div class="row" style="margin:0">
+        <a class="btn secondary" href="/login">Admin</a>
+        <a class="btn gray" href="/">Dashboard</a>
+      </div>
+    </div>
+
+    {% if message %}
+      <div class="msg ok">{{ message }}</div>
+    {% endif %}
+    {% if creation_details %}
+      <div style="margin-bottom:14px;padding:14px 16px;border:1px solid #243244;border-radius:14px;background:#0b0f14;">
+        <div class="row" style="margin:0 0 12px">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#7CFF9B">Hosting Details</div>
+            <div class="muted">اضغط داخل النص ثم انسخه أو استخدم زر النسخ.</div>
+          </div>
+          <div class="row" style="margin:0">
+            <button type="button" class="btn gray" onclick="selectCreationDetails()">SELECT</button>
+            <button type="button" class="btn gray" onclick="copyCreationDetails(this)">COPY</button>
+          </div>
+        </div>
+        <textarea id="creationDetailsText" readonly
+          style="width:100%;min-height:220px;resize:vertical;color:#d6fbe0;background:#05070b;border:1px solid #243244;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;white-space:pre-wrap;overflow:auto;">{{ creation_details }}</textarea>
+      </div>
+    {% endif %}
+    {% if error %}
+      <div class="msg err">{{ error }}</div>
+    {% endif %}
+
+    <div class="grid">
+      <div class="card">
+        <h2>إنشاء مشروع جديد</h2>
+        <p class="muted">اختر النوع والموارد ثم أنشئ المشروع بدون حذف أي مشروع قديم. مدة الحساب يحددها الأدمن فقط.</p>
+
+        <form method="post">
+          <div class="form-grid">
+            {% if role == 'admin' %}
+            <div>
+              <label>Username</label>
+              <input name="username" placeholder="اسم المستخدم">
+            </div>
+            <div>
+              <label>Password</label>
+              <input name="password" placeholder="كلمة المرور">
+            </div>
+            {% endif %}
+
+            <div>
+              <label>Project Type</label>
+              <select name="server_type">
+                <option value="python">Python / Flask</option>
+                <option value="html">Static HTML</option>
+                <option value="node">Node.js</option>
+                <option value="php">PHP</option>
+                <option value="fastapi">FastAPI</option>
+                <option value="telegram">Telegram Bot</option>
+                <option value="discord">Discord Bot</option>
+              </select>
+            </div>
+
+            <div>
+              <label>CPU Limit</label>
+              <select name="cpu_limit">
+                <option value="0">غير محدود</option>
+                <option value="50">50%</option>
+                <option value="80" selected>80%</option>
+                <option value="100">100%</option>
+              </select>
+            </div>
+
+            <div>
+              <label>RAM</label>
+              <select name="ram">
+                <option value="256MB">256MB</option>
+                <option value="512MB" selected>512MB</option>
+                <option value="1GB">1GB</option>
+                <option value="2GB">2GB</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Disk</label>
+              <select name="disk">
+                <option value="500MB">500MB</option>
+                <option value="1GB" selected>1GB</option>
+                <option value="2GB">2GB</option>
+                <option value="5GB">5GB</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:14px">
+            <button class="btn green" type="submit">Create Project</button>
+            <a class="btn secondary" href="{{ request.referrer or '/' }}">Back</a>
+          </div>
+        </form>
+
+        <div class="limit">
+          <div class="small">
+            <span class="muted">Used</span>
+            <b>{{ used_projects }}</b>
+          </div>
+          <div class="small">
+            <span class="muted">Limit</span>
+            <b>{{ project_limit }}</b>
+          </div>
+          <div class="small">
+            <span class="muted">Mode</span>
+            <b>Local • No Delete</b>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;padding:12px 14px;border:1px solid #243244;border-radius:12px;background:#0b0f14;color:#9ca3af;font-size:13px;line-height:1.7">
+          <b style="color:#7CFF9B">مدة الحساب</b><br>
+          {% if account_expiry %}
+            ينتهي الحساب في <b style="color:#fff">{{ account_expiry }}</b>
+            {% if account_days_left is not none %} • باقي <b style="color:#fff">{{ account_days_left }}</b> يوم{% endif %}
+          {% else %}
+            مدة الحساب يحددها الأدمن فقط.
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Your Projects</h2>
+        <p class="muted">اضغط فتح للدخول على مشروعك مباشرة.</p>
+
+        {% if projects %}
+        <div class="projects">
+          {% for p in projects %}
+          <div class="project">
+            <div class="row">
+              <div>
+                <div style="font-weight:700">ID: {{ p.server_id }}</div>
+                <div class="muted">Type: {{ p.type }}</div>
+              </div>
+              {% if p.expired %}
+                <span class="badge exp">EXPIRED</span>
+              {% elif p.status == 'RUNNING' %}
+                <span class="badge run">RUNNING</span>
+              {% elif p.status == 'DISABLED' %}
+                <span class="badge stop">DISABLED</span>
+              {% else %}
+                <span class="badge stop">STOPPED</span>
+              {% endif %}
+            </div>
+
+            <div class="muted">CPU: {{ p.cpu_limit }}% • RAM: {{ p.ram }} • Disk: {{ p.disk }}</div>
+            <div class="muted" style="margin-top:6px">Expiry: {{ p.expiry or 'N/A' }}</div>
+
+            <div class="links">
+              <a class="btn green" href="{{ p.dashboard_url }}">Dashboard</a>
+              <a class="btn secondary" href="{{ p.site_url }}" target="_blank" rel="noopener">SITE</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <div class="empty">لا توجد مشاريع بعد. أنشئ أول مشروع من اليسار.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function selectCreationDetails(){
+      const el = document.getElementById('creationDetailsText');
+      if(!el) return;
+      el.focus();
+      el.select();
+      try { el.setSelectionRange(0, el.value.length); } catch (e) {}
+    }
+
+    function copyCreationDetails(btn){
+      const el = document.getElementById('creationDetailsText');
+      if(!el) return;
+      const text = (el.value || el.innerText || el.textContent || '').trim();
+      if(!text) return;
+
+      const done = () => {
+        if (!btn) return;
+        const old = btn.textContent;
+        btn.textContent = 'COPIED';
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); }
+          finally { document.body.removeChild(ta); }
+        });
+        return;
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      finally { document.body.removeChild(ta); }
+    }
+  </script>
+
+
+<script>
+(function(){
+  'use strict';
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function flash(x,y){
+    if(reduce) return;
+    const el=document.createElement('div'); el.className='rex-page-flash';
+    el.style.setProperty('--x',x+'px'); el.style.setProperty('--y',y+'px');
+    document.body.appendChild(el); setTimeout(()=>el.remove(),650);
+  }
+  function ripple(ev){
+    if(reduce) return;
+    const el=ev.currentTarget;
+    if(!el || !el.getBoundingClientRect) return;
+    const r=el.getBoundingClientRect();
+    const s=document.createElement('span'); s.className='rex-ripple';
+    s.style.left=((ev.clientX||r.left+r.width/2)-r.left)+'px';
+    s.style.top=((ev.clientY||r.top+r.height/2)-r.top)+'px';
+    el.appendChild(s); setTimeout(()=>s.remove(),700);
+    flash(ev.clientX||innerWidth/2,ev.clientY||innerHeight/2);
+  }
+  function toast(text,type){
+    let stack=document.querySelector('.rex-toast-stack');
+    if(!stack){stack=document.createElement('div');stack.className='rex-toast-stack';document.body.appendChild(stack)}
+    const t=document.createElement('div'); t.className='rex-toast';
+    t.textContent=text; if(type==='error') t.style.borderColor='rgba(248,113,113,.3)';
+    stack.appendChild(t); setTimeout(()=>{t.style.animation='rexToastOut .28s ease forwards';setTimeout(()=>t.remove(),300)},1700);
+  }
+  function bind(){
+    document.querySelectorAll('button,.btn,a.btn,a.btn-dark,a.btn-blue,a[class*="btn-"],[role="button"],input[type="submit"],input[type="button"]').forEach(el=>{
+      if(el.dataset.rexBound) return; el.dataset.rexBound='1'; el.addEventListener('click',ripple,{passive:true});
+    });
+    document.querySelectorAll('.card,.project,.pricing-card,.stat,.provider,.msg,.topbar,.limit').forEach((el,i)=>{
+      if(!el.dataset.rexReveal){el.dataset.rexReveal='1';el.classList.add('rex-reveal');el.style.transitionDelay=Math.min(i*35,280)+'ms'}
+    });
+    if('IntersectionObserver' in window){
+      const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target)}}),{threshold:.08});
+      document.querySelectorAll('.rex-reveal').forEach(e=>io.observe(e));
+    }else document.querySelectorAll('.rex-reveal').forEach(e=>e.classList.add('is-visible'));
+
+    document.querySelectorAll('form').forEach(f=>{
+      if(f.dataset.rexFormBound) return; f.dataset.rexFormBound='1';
+      f.addEventListener('submit',()=>{ const b=f.querySelector('button[type="submit"],input[type="submit"]'); if(b && !reduce){ b.dataset.oldText=b.innerHTML||b.value; if('value' in b) b.value='Processing…'; else b.innerHTML='Processing…'; setTimeout(()=>{if(document.body.contains(b)){if('value' in b && b.dataset.oldText) b.value=b.dataset.oldText; else if(b.dataset.oldText) b.innerHTML=b.dataset.oldText}},1800)}});
+    });
+  }
+  window.rexToast=toast;
+  window.addEventListener('load',bind);
+  document.addEventListener('DOMContentLoaded',bind);
+  setTimeout(bind,300);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,38 @@
+ᴿᴱˣ Hosting - Cloudflare Quick Tunnel
+=====================================
+
+Cloudflare is now configured as a zero-config Quick Tunnel.
+
+No Cloudflare API token, account ID, zone ID, custom domain, or tunnel token
+is required from the user interface.
+
+When Cloudflare starts, the hosting runs:
+
+  cloudflared tunnel --no-autoupdate --loglevel info --url http://127.0.0.1:<PORT>
+
+Cloudflare assigns a random public HTTPS hostname under:
+
+  https://<random-name>.trycloudflare.com
+
+The hostname is temporary and can change after the tunnel is restarted.
+Quick Tunnels are intended for testing/development, and Cloudflare documents
+limits including 200 concurrent in-flight requests and no SSE support.
+
+Bore
+----
+Bore is a TCP tunnel. It exposes the selected local port through a random
+public port on the configured Bore server (default: bore.pub).
+
+Example:
+  bore.pub:14070
+
+The address is public because bore.pub is the relay. It is not the Railway
+container IP. If DNS resolution is available, the VPS UI also displays the
+resolved public IPv4 as PUBLIC ADDRESS.
+
+Important:
+- Bore is TCP, not an HTTP reverse proxy.
+- The HTTP URL shown by the panel only makes sense when the project port
+  itself serves HTTP.
+- For normal web/HTTP projects, Cloudflare Quick Tunnel is the preferred
+  public HTTPS link in this panel.

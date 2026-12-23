@@ -1,0 +1,7 @@
+[build]
+builder = "DOCKERFILE"
+
+[deploy]
+# اترك أمر التشغيل في Dockerfile حتى يتم توسيع متغير PORT بواسطة shell.
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
